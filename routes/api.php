@@ -69,3 +69,30 @@ Route::get('/stats', function () {
         'visits_by_day' => $visitsByDay,
     ]);
 });
+
+Route::post('/suggestions', function (\Illuminate\Http\Request $request) {
+    $data = $request->validate([
+        'name' => 'required|string|max:120',
+        'email' => 'nullable|email|max:150',
+        'type' => 'required|in:artifact,note',
+        'title' => 'required|string|max:180',
+        'description' => 'required|string|max:2000',
+    ]);
+    $suggestion = \App\Models\Suggestion::create($data);
+    return response()->json([
+        'message' => 'شكراً لك! تم استلام اقتراحك وسيتم مراجعته من قِبل فريق رواق.',
+        'data' => $suggestion,
+    ], 201);
+});
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/suggestions', fn () => \App\Models\Suggestion::latest()->get());
+    Route::patch('/suggestions/{suggestion}', function (\Illuminate\Http\Request $request, \App\Models\Suggestion $suggestion) {
+        $suggestion->update($request->validate(['status' => 'required|in:pending,reviewed,approved,rejected']));
+        return response()->json($suggestion);
+    });
+    Route::delete('/suggestions/{suggestion}', function (\App\Models\Suggestion $suggestion) {
+        $suggestion->delete();
+        return response()->json(['message' => 'تم حذف الاقتراح']);
+    });
+});
