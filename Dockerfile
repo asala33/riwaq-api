@@ -23,7 +23,7 @@ RUN composer install --ignore-platform-req=php --no-dev --no-interaction --prefe
 
 COPY . .
 
-RUN composer dump-autoload --optimize \
+RUN composer dump-autoload --optimize --no-interaction || true \
     && mkdir -p storage/framework/{sessions,views,cache} storage/logs bootstrap/cache database \
     && chown -R www-data:www-data /var/www/html \
     && chmod -R 775 storage bootstrap/cache database
