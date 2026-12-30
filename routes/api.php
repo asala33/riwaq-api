@@ -48,6 +48,15 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('/artifacts/{artifact}', [ArtifactController::class, 'destroy']);
 });
 
+Route::post('/visits', function (\Illuminate\Http\Request $request) {
+    $path = storage_path('app/riwaq_visits.json');
+    $data = file_exists($path) ? (json_decode(file_get_contents($path), true) ?: []) : [];
+    $today = now()->format('Y-m-d');
+    $data[$today] = ($data[$today] ?? 0) + 1;
+    file_put_contents($path, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+    return response()->json(['ok' => true, 'date' => $today, 'today_visits' => $data[$today]]);
+});
+
 Route::get('/stats', function () {
     $halls = \App\Models\Hall::count();
     $artifacts = \App\Models\Artifact::count();
@@ -61,6 +70,13 @@ Route::get('/stats', function () {
         ['label' => 'الخميس', 'visits' => 86],
         ['label' => 'الجمعة', 'visits' => 63],
     ];
+    $visitsPath = storage_path('app/riwaq_visits.json');
+    $visitsData = file_exists($visitsPath) ? (json_decode(file_get_contents($visitsPath), true) ?: []) : [];
+    $todayVisits = (int) ($visitsData[now()->format('Y-m-d')] ?? 0);
+    if ($todayVisits > 0 && !empty($visitsByDay)) {
+        $lastIdx = count($visitsByDay) - 1;
+        $visitsByDay[$lastIdx]['visits'] = (int) ($visitsByDay[$lastIdx]['visits'] ?? 0) + $todayVisits;
+    }
     return response()->json([
         'halls_count' => $halls,
         'artifacts_count' => $artifacts,
